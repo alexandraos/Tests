@@ -1,0 +1,221 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Color Matching Game v3 (Slider Hue Shift)</title>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <style>
+    body {
+      font-family: 'Helvetica', sans-serif;
+      background: linear-gradient(135deg, #000000, #00000f);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+      color: #333;
+    }
+
+    .game-container {
+      background: #fff;
+      padding: 20px;
+      border-radius: 15px;
+      box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
+      max-width: 500px;
+      width: 90%;
+      text-align: center;
+    }
+
+    .color-display {
+      display: flex;
+      justify-content: space-between;
+      margin: 20px 0;
+    }
+
+    .color-box {
+      width: 150px;
+      height: 150px;
+      border-radius: 10px;
+      border: 3px solid #333;
+    }
+
+    .sliders {
+      margin: 20px 0;
+    }
+
+    .slider-group {
+      padding-bottom: 20px;
+      margin: 10px 0;
+    }
+
+    label {
+      display: block;
+      font-weight: bold;
+      color: #555;
+      margin-bottom: 5px;
+    }
+
+    input#red {
+      --thumb-color: rgb(0, 0, 0);
+      background: linear-gradient(to right, black, red);
+    }
+
+    input#green {
+      --thumb-color: rgb(0, 0, 0);
+      background: linear-gradient(to right, black, lime);
+    }
+
+    input#blue {
+      --thumb-color: rgb(0, 0, 0);
+      background: linear-gradient(to right, black, blue);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      cursor: pointer;
+      height: 8px;
+      border-radius: 5px;
+      appearance: none;
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 1px solid #333;
+      background-color: var(--thumb-color, #fff);
+      cursor: pointer;
+    }
+
+    button {
+      background: #ff4b4b;
+      color: white;
+      border: none;
+      padding: 12px 24px;
+      font-size: 1.2em;
+      border-radius: 25px;
+      cursor: pointer;
+      margin-top: 15px;
+    }
+  </style>
+</head>
+<body>
+  <div class="game-container">
+    <h1>🎯 Match the Color</h1>
+
+    <div class="color-display">
+      <div id="targetColor" class="color-box"></div>
+      <div id="userColor" class="color-box"></div>
+    </div>
+
+    <div class="sliders">
+      <div class="slider-group">
+        <label for="red">🔴 Red</label>
+        <input type="range" id="red" min="0" max="255" value="0">
+      </div>
+      <div class="slider-group">
+        <label for="green">🟢 Green</label>
+        <input type="range" id="green" min="0" max="255" value="0">
+      </div>
+      <div class="slider-group">
+        <label for="blue">🔵 Blue</label>
+        <input type="range" id="blue" min="0" max="255" value="0">
+      </div>
+    </div>
+
+    <button id="checkBtn" onclick="checkMatch()">Check Match</button>
+    <p id="resultMessage"></p>
+    <div id="scoreboard"><h2>📊 Scoreboard</h2><ul id="scoreList" style="padding-left:0;"></ul></div>
+  </div>
+
+  <script>
+    const redSlider = document.getElementById("red");
+    const greenSlider = document.getElementById("green");
+    const blueSlider = document.getElementById("blue");
+    const userBox = document.getElementById("userColor");
+    const targetBox = document.getElementById("targetColor");
+    const resultMessage = document.getElementById("resultMessage");
+    const checkBtn = document.getElementById("checkBtn");
+let matchCounter = 1;
+
+    let targetColor = {
+      r: Math.floor(Math.random() * 256),
+      g: Math.floor(Math.random() * 256),
+      b: Math.floor(Math.random() * 256)
+    };
+
+    function updateTarget() {
+      targetBox.style.backgroundColor = `rgb(${targetColor.r}, ${targetColor.g}, ${targetColor.b})`;
+    }
+
+    function updateUserColor() {
+      const r = parseInt(redSlider.value);
+      const g = parseInt(greenSlider.value);
+      const b = parseInt(blueSlider.value);
+      userBox.style.backgroundColor = `rgb(${r}, ${g}, ${b})`;
+
+      redSlider.style.setProperty('--thumb-color', `rgb(${r}, 0, 0)`);
+      greenSlider.style.setProperty('--thumb-color', `rgb(0, ${g}, 0)`);
+      blueSlider.style.setProperty('--thumb-color', `rgb(0, 0, ${b})`);
+    }
+
+    function checkMatch() {
+      const r = parseInt(redSlider.value);
+      const g = parseInt(greenSlider.value);
+      const b = parseInt(blueSlider.value);
+
+      const diff = Math.abs(r - targetColor.r) + Math.abs(g - targetColor.g) + Math.abs(b - targetColor.b);
+      const score = Math.round((1 - diff / (255 * 3)) * 100);
+
+      if (score >= 90) {
+        confetti();
+        if (score === 100) {
+          resultMessage.innerText = "🎉 Perfect match! 100%";
+        } else {
+          resultMessage.innerText = `👏 Great job! Score: ${score}%`;
+        }
+      } else {
+        resultMessage.innerText = `🎯 Score: ${score}%`;
+      }
+
+      
+      const scoreList = document.getElementById("scoreList");
+      const li = document.createElement("li");
+      li.style.listStyle = "none";
+      li.style.padding = "4px 0";
+      li.textContent = `🎯 ${score}% — Target: rgb(${targetColor.r}, ${targetColor.g}, ${targetColor.b}) | Your Guess: rgb(${r}, ${g}, ${b})`;
+      scoreList.prepend(li);
+
+      checkBtn.innerText = `Match #${matchCounter}`;
+      
+      targetColor = {
+        r: Math.floor(Math.random() * 256),
+        g: Math.floor(Math.random() * 256),
+        b: Math.floor(Math.random() * 256)
+      };
+      redSlider.value = 0;
+      greenSlider.value = 0;
+      blueSlider.value = 0;
+      resultMessage.innerText = "";
+      updateTarget();
+      updateUserColor();
+      matchCounter++;
+      checkBtn.innerText = `Match #${matchCounter}`;
+      checkBtn.onclick = checkMatch;
+
+    }
+
+    redSlider.addEventListener("input", updateUserColor);
+    greenSlider.addEventListener("input", updateUserColor);
+    blueSlider.addEventListener("input", updateUserColor);
+
+    updateTarget();
+    updateUserColor();
+  </script>
+</body>
+</html>
